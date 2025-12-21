@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:yazich_ok/domain/repositories/network_repository.dart';
 import 'package:yazich_ok/domain/managers/recorder_manager.dart';
 import 'package:yazich_ok/data/models/speaking_topic.dart';
+import 'package:yazich_ok/data/models/session.dart';
+import 'package:yazich_ok/data/models/assessment_result.dart';
 import 'package:yazich_ok/presentation/speaking/cubit/speech_state.dart';
 
 /// Cubit for managing speaking practice state
@@ -12,6 +15,8 @@ class SpeechCubit extends Cubit<SpeechState> {
 
   StreamSubscription<int>? _durationSubscription;
   SpeakingTopic? _currentTopic;
+  Session? _currentSession;
+  SessionQuestion? _currentQuestion;
   String? _currentAudioUrl;
   int _currentDuration = 0;
 
@@ -21,18 +26,70 @@ class SpeechCubit extends Cubit<SpeechState> {
   /// Load all speaking topics
   Future<void> loadTopics() async {
     try {
+      developer.log(
+        '🎤 SpeechCubit: Loading speaking topics...',
+        name: 'SpeechCubit',
+      );
       emit(const SpeechTopicsLoading());
       final topics = await _networkRepository.getSpeakingTopics();
+      developer.log(
+        '✅ SpeechCubit: Loaded ${topics.length} topics',
+        name: 'SpeechCubit',
+      );
       emit(SpeechTopicsLoaded(topics));
     } catch (e) {
+      developer.log(
+        '❌ SpeechCubit: Failed to load topics - ${e.toString()}',
+        name: 'SpeechCubit',
+        error: e,
+      );
       emit(SpeechError('Failed to load topics: ${e.toString()}'));
     }
   }
 
-  /// Select a topic and navigate to recording screen
-  void selectTopic(SpeakingTopic topic) {
-    _currentTopic = topic;
-    emit(SpeechRecordingIdle(topic));
+  /// Select a topic and start a session
+  Future<void> selectTopic(SpeakingTopic topic) async {
+    try {
+      _currentTopic = topic;
+      
+      // Convert topic ID to int for API
+      final topicId = int.tryParse(topic.id);
+      if (topicId == null) {
+        emit(SpeechError('Invalid topic ID: ${topic.id}'));
+        return;
+      }
+
+      developer.log(
+        '🎤 SpeechCubit: Starting session for topic ${topic.id}',
+        name: 'SpeechCubit',
+      );
+
+      // Start session using /session endpoint
+      _currentSession = await _networkRepository.startSession(topicId);
+      
+      // Get first question from session
+      if (_currentSession!.topic.questions.isNotEmpty) {
+        _currentQuestion = _currentSession!.topic.questions.first;
+        developer.log(
+          '✅ SpeechCubit: Session started, question: ${_currentQuestion!.text}',
+          name: 'SpeechCubit',
+        );
+      } else {
+        developer.log(
+          '⚠️ SpeechCubit: Session started but no questions available',
+          name: 'SpeechCubit',
+        );
+      }
+
+      emit(SpeechRecordingIdle(topic));
+    } catch (e) {
+      developer.log(
+        '❌ SpeechCubit: Failed to start session - ${e.toString()}',
+        name: 'SpeechCubit',
+        error: e,
+      );
+      emit(SpeechError('Failed to start session: ${e.toString()}'));
+    }
   }
 
   /// Start recording
@@ -49,8 +106,13 @@ class SpeechCubit extends Cubit<SpeechState> {
         _currentDuration = duration;
         emit(SpeechRecording(_currentTopic!, duration));
 
-        // Auto-stop when reaching time limit
-        if (duration >= _currentTopic!.timeLimit) {
+        // Auto-stop when reaching time limit (only if timeLimit is set and > 0)
+        final timeLimit = _currentTopic!.timeLimit;
+        if (timeLimit != null && timeLimit > 0 && duration >= timeLimit) {
+          developer.log(
+            '⏹️ SpeechCubit: Auto-stopping recording - reached time limit of ${timeLimit}s',
+            name: 'SpeechCubit',
+          );
           stopRecording();
         }
       });
@@ -104,26 +166,85 @@ class SpeechCubit extends Cubit<SpeechState> {
     emit(SpeechRecordingIdle(_currentTopic!));
   }
 
-  /// Submit recording for assessment
+  /// Submit recording for assessment using /session endpoints
   Future<void> submitRecording() async {
-    if (_currentTopic == null || _currentAudioUrl == null) {
+    if (_currentTopic == null || 
+        _currentSession == null || 
+        _currentQuestion == null || 
+        _currentAudioUrl == null) {
+      developer.log(
+        '⚠️ SpeechCubit: Cannot submit - missing required data',
+        name: 'SpeechCubit',
+      );
       return;
     }
 
     try {
       emit(SpeechAssessmentProcessing(_currentTopic!));
 
-      // Simulate processing delay
-      await Future.delayed(const Duration(seconds: 2));
+      developer.log(
+        '📤 SpeechCubit: Submitting recording to session ${_currentSession!.id}, question ${_currentQuestion!.id}',
+        name: 'SpeechCubit',
+      );
 
-      final result = await _networkRepository.assessRecording(
+      // Attach answer to session using /session/{sessionID}/answer
+      await _networkRepository.attachAnswerToSession(
+        _currentSession!.id,
+        _currentQuestion!.id,
         _currentAudioUrl!,
-        _currentTopic!.id,
+      );
+
+      developer.log(
+        '✅ SpeechCubit: Answer attached, completing session...',
+        name: 'SpeechCubit',
+      );
+
+      // Complete session using /session/{sessionID}/complete
+      final completionResult = await _networkRepository.completeSession(
+        _currentSession!.id,
+      );
+
+      developer.log(
+        '✅ SpeechCubit: Session completed, overall level: ${completionResult.overallLevel}',
+        name: 'SpeechCubit',
+      );
+
+      // Convert SessionCompletionResult to AssessmentResult for compatibility
+      final overallScore = _calculateScore(completionResult);
+      final result = AssessmentResult(
+        id: _currentSession!.id,
+        topicId: _currentTopic!.id,
+        overallScore: overallScore,
+        pronunciationScore: overallScore, // Use overall score as approximation
+        fluencyScore: overallScore,
+        accuracyScore: overallScore,
+        feedback: completionResult.overallFeedback,
+        timestamp: DateTime.now(),
       );
 
       emit(SpeechAssessmentCompleted(_currentTopic!, result));
     } catch (e) {
+      developer.log(
+        '❌ SpeechCubit: Failed to submit recording - ${e.toString()}',
+        name: 'SpeechCubit',
+        error: e,
+      );
       emit(SpeechError('Failed to assess recording: ${e.toString()}'));
+    }
+  }
+
+  /// Calculate score from completion result (simple heuristic)
+  int _calculateScore(SessionCompletionResult result) {
+    // Simple scoring based on level
+    switch (result.overallLevel.toLowerCase()) {
+      case 'advanced':
+        return 90;
+      case 'intermediate':
+        return 70;
+      case 'beginner':
+        return 50;
+      default:
+        return 60;
     }
   }
 
@@ -146,6 +267,8 @@ class SpeechCubit extends Cubit<SpeechState> {
   /// Reset to topics list
   void backToTopics() {
     _currentTopic = null;
+    _currentSession = null;
+    _currentQuestion = null;
     _currentAudioUrl = null;
     _currentDuration = 0;
     loadTopics();

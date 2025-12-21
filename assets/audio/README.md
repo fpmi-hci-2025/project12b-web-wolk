@@ -1,11 +1,10 @@
 # Audio Assets
 
-Audio files for listening practice will be added here.
+Audio files for listening practice.
 
-Expected files (from mock data):
-- travel_dialogue_1.mp3
-- shopping_2.mp3
-- restaurant.mp3
-- job_interview.mp3
+**Current files:**
+- `en-planning-a-vacation-69.mp3` - Planning a Vacation (duration: ~02:10)
+- `en-caught-in-a-rainstorm-69.mp3` - Caught in a Rainstorm (duration: ~01:45)
+- `en-a-job-at-a-retailer-69.mp3` - A Job at a Retailer (duration: ~02:30)
 
-These will be implemented in Phase 3 (Learn Module - Listening Practice).
+These files are used by the Listening Practice feature.

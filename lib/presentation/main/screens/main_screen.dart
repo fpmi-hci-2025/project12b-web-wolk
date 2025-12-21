@@ -3,8 +3,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/breakpoints.dart';
+import '../../../core/di/service_locator.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
+import '../../articles/cubit/articles_cubit.dart';
+import '../../articles/cubit/articles_state.dart';
 
 /// Main screen matching screenshot design
 class MainScreen extends StatelessWidget {
@@ -13,7 +16,12 @@ class MainScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // AuthCubit is already provided by AppShell
-    return const _MainContent();
+    // Provide ArticlesCubit to load articles from API
+    return BlocProvider(
+      create: (context) => ArticlesCubit(ServiceLocator().networkRepository)
+        ..loadArticles(limit: 5), // Load first 5 articles for main screen
+      child: const _MainContent(),
+    );
   }
 }
 
@@ -143,22 +151,90 @@ class _MainContent extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
 
-                        // Article cards
-                        _ArticleCard(
-                          title: 'The Future of Technology',
-                          level: 'Advanced',
-                          readTime: '5 min read',
-                          onTap: () {
-                            context.push('/articles/art-1');
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        _ArticleCard(
-                          title: 'Effective Study Techniques for Language Learners',
-                          level: 'Intermediate',
-                          readTime: '4 min read',
-                          onTap: () {
-                            context.push('/articles/art-2');
+                        // Article cards from API
+                        BlocBuilder<ArticlesCubit, ArticlesState>(
+                          builder: (context, state) {
+                            if (state is ArticlesLoading) {
+                              return const Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(24.0),
+                                  child: CircularProgressIndicator(),
+                                ),
+                              );
+                            }
+
+                            if (state is ArticlesError) {
+                              return Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24.0),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.error_outline,
+                                        size: 48,
+                                        color: colorScheme.error,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Failed to load articles',
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          color: colorScheme.error,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      TextButton(
+                                        onPressed: () {
+                                          context.read<ArticlesCubit>().loadArticles(limit: 5);
+                                        },
+                                        child: const Text('Retry'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }
+
+                            if (state is ArticlesLoaded) {
+                              if (state.articles.isEmpty) {
+                                return Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(24.0),
+                                    child: Text(
+                                      'No articles available',
+                                      style: theme.textTheme.bodyMedium?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              return Column(
+                                children: [
+                                  ...state.articles.take(2).map((article) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 12),
+                                      child: _ArticleCard(
+                                        title: article.title,
+                                        level: article.difficulty,
+                                        readTime: '${article.readingTime} min read',
+                                        onTap: () {
+                                          context.push('/articles/${article.id}');
+                                        },
+                                      ),
+                                    );
+                                  }),
+                                ],
+                              );
+                            }
+
+                            // Initial state - show loading
+                            return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(24.0),
+                                child: CircularProgressIndicator(),
+                              ),
+                            );
                           },
                         ),
                       ]),

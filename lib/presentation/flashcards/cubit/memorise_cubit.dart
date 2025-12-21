@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:yazich_ok/data/models/flash_card.dart';
 import 'package:yazich_ok/domain/repositories/network_repository.dart';
@@ -14,11 +15,35 @@ class MemoriseCubit extends Cubit<MemoriseState> {
 
   MemoriseCubit(this._networkRepository) : super(const MemoriseInitial());
 
-  /// Load words for a specific group
-  Future<void> loadGroup(String groupId) async {
+  /// Load words for a specific group (collection)
+  Future<void> loadGroup(String groupId, {bool useReviewWords = false}) async {
     try {
       emit(const MemoriseLoading());
-      _words = await _networkRepository.getWordsForGroup(groupId);
+      developer.log(
+        '📚 MemoriseCubit: Loading words for collection - groupId: $groupId, useReviewWords: $useReviewWords',
+        name: 'MemoriseCubit',
+      );
+      
+      if (useReviewWords) {
+        // Use API method to get words for review
+        final review = await _networkRepository.getWordCollectionReview(groupId);
+        _words = review.reviewWords.map((reviewWord) {
+          return FlashCard(
+            id: reviewWord.id,
+            word: reviewWord.word,
+            transcription: reviewWord.example ?? '',
+            translation: reviewWord.translation,
+          );
+        }).toList();
+      } else {
+        // Use regular method to get all words
+        _words = await _networkRepository.getWordsForGroup(groupId);
+      }
+      
+      developer.log(
+        '✅ MemoriseCubit: Loaded ${_words.length} words',
+        name: 'MemoriseCubit',
+      );
 
       if (_words.isEmpty) {
         emit(const MemoriseEmpty());

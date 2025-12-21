@@ -62,6 +62,14 @@ class _AddNewWordScreenState extends State<AddNewWordScreen> {
       await context.read<FlashCardsCubit>().addWord(_selectedGroupId!, word);
 
       if (mounted) {
+        // Reset form state before navigation to avoid DropdownButton issues
+        setState(() {
+          _selectedGroupId = null;
+          _wordController.clear();
+          _transcriptionController.clear();
+          _translationController.clear();
+        });
+        
         // Show success message
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -69,7 +77,7 @@ class _AddNewWordScreenState extends State<AddNewWordScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        // Navigate back
+        // Navigate back immediately to avoid state conflicts
         context.pop();
       }
     } catch (e) {
@@ -110,6 +118,22 @@ class _AddNewWordScreenState extends State<AddNewWordScreen> {
           List<WordGroup> groups = [];
           if (state is FlashCardsLoaded) {
             groups = state.groups;
+            
+            // Validate selected group ID exists in current groups list
+            // If not, reset it to null to avoid DropdownButton assertion error
+            if (_selectedGroupId != null) {
+              final groupExists = groups.any((group) => group.id == _selectedGroupId);
+              if (!groupExists) {
+                // Selected group no longer exists, reset selection
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    setState(() {
+                      _selectedGroupId = null;
+                    });
+                  }
+                });
+              }
+            }
           }
 
           return SingleChildScrollView(
@@ -193,7 +217,10 @@ class _AddNewWordScreenState extends State<AddNewWordScreen> {
 
                   // Group selector dropdown
                   DropdownButtonFormField<String>(
-                    value: _selectedGroupId,
+                    value: _selectedGroupId != null && 
+                            groups.any((g) => g.id == _selectedGroupId)
+                        ? _selectedGroupId
+                        : null, // Only set value if it exists in groups list
                     decoration: InputDecoration(
                       labelText: 'Group *',
                       prefixIcon: const Icon(Icons.folder),
@@ -221,13 +248,13 @@ class _AddNewWordScreenState extends State<AddNewWordScreen> {
                           value: 'divider',
                           child: Divider(),
                         ),
-                      // Existing groups
+                      // Existing groups - ensure unique IDs
                       ...groups.map((group) {
                         return DropdownMenuItem<String>(
                           value: group.id,
                           child: Text(group.title),
                         );
-                      }),
+                      }).toSet().toList(), // Remove duplicates if any
                     ],
                     onChanged: _isSubmitting
                         ? null

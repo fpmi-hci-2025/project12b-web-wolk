@@ -92,7 +92,7 @@ class ResultCard extends StatelessWidget {
                           child: Center(
                             child: Text(
                               String.fromCharCode(
-                                  65 + question.correctIndex),
+                                  65 + (question.correctIndex ?? 0)) ,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -103,7 +103,7 @@ class ResultCard extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            question.options[question.correctIndex],
+                            question.options?[question.correctIndex ?? 0] ?? '',
                             style: theme.textTheme.bodyLarge,
                           ),
                         ),

@@ -15,7 +15,8 @@ class GroupListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final wordCount = group.words.length;
+    // Use wordCount getter which uses totalWords from API if available
+    final wordCount = group.wordCount;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

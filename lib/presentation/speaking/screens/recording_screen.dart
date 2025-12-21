@@ -16,6 +16,19 @@ class RecordingScreen extends StatelessWidget {
     return '${minutes.toString().padLeft(2, '0')}:${remainingSeconds.toString().padLeft(2, '0')}';
   }
 
+  /// Calculate progress value for LinearProgressIndicator
+  /// Returns a value between 0.0 and 1.0, avoiding NaN
+  /// Returns null if timeLimit is not set (for indeterminate progress)
+  double? _calculateProgress(int recordingDuration, int? timeLimit) {
+    if (timeLimit == null || timeLimit <= 0) {
+      // If no time limit, return null for indeterminate progress
+      return null;
+    }
+    final progress = recordingDuration / timeLimit;
+    // Clamp between 0.0 and 1.0 to avoid NaN and values > 1.0
+    return progress.clamp(0.0, 1.0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -164,7 +177,7 @@ class RecordingScreen extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                'Time limit: ${_formatDuration(topic.timeLimit)}',
+                                'Time limit: ${_formatDuration(topic.timeLimit ?? 0)}',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onPrimaryContainer
                                       .withOpacity(0.6),
@@ -208,12 +221,13 @@ class RecordingScreen extends StatelessWidget {
                           SizedBox(
                             width: 200,
                             child: LinearProgressIndicator(
-                              value: recordingDuration / topic.timeLimit,
+                              value: _calculateProgress(recordingDuration, topic.timeLimit),
                               backgroundColor:
                                   theme.colorScheme.surfaceVariant,
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 theme.colorScheme.primary,
                               ),
+                              minHeight: 4,
                             ),
                           ),
                       ],

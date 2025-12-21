@@ -41,11 +41,11 @@ class QuestionCard extends StatelessWidget {
 
             // Answer options
             ...List.generate(
-              question.options.length,
+              question.options?.length ?? 0,
               (index) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _OptionTile(
-                  option: question.options[index],
+                  option: question.options?[index] ?? '',
                   index: index,
                   isSelected: selectedOptionIndex == index,
                   onTap: () => onOptionSelected(index),

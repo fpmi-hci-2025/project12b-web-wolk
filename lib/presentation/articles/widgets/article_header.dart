@@ -68,7 +68,7 @@ class ArticleHeader extends StatelessWidget {
                 radius: 16,
                 backgroundColor: colorScheme.primaryContainer,
                 child: Text(
-                  article.author.substring(0, 1).toUpperCase(),
+                  article.author?.substring(0, 1).toUpperCase() ?? '',
                   style: TextStyle(
                     color: colorScheme.primary,
                     fontWeight: FontWeight.bold,
@@ -84,13 +84,13 @@ class ArticleHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      article.author,
+                      article.author ?? '',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
-                      article.publishedDate,
+                      article.publishedDate ?? '',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

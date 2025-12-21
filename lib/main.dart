@@ -1,3 +1,4 @@
+import 'dart:developer' as developer;
 import 'package:flutter/material.dart';
 import 'core/di/service_locator.dart';
 import 'core/routing/app_router.dart';
@@ -5,7 +6,14 @@ import 'core/theme/app_theme.dart';
 
 void main() {
   // Initialize dependency injection
-  sl.setup();
+  // Set useApi: true to enable API endpoints (hybrid mode: API + Mock)
+  // Set useApi: false to use only Mock repository
+  sl.setup(useApi: true);
+  
+  developer.log(
+    '🚀 App initialized with ${sl.networkRepository.runtimeType}',
+    name: 'Main',
+  );
 
   runApp(const YazichOKApp());
 }

@@ -18,15 +18,26 @@ class _SpeakingTopicsScreenState extends State<SpeakingTopicsScreen> {
   @override
   void initState() {
     super.initState();
-    // Load topics only if we're in an appropriate state
-    // Don't load if we're in the middle of recording or assessment
+    // Load topics when screen is initialized
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final currentState = context.read<SpeechCubit>().state;
+      final cubit = context.read<SpeechCubit>();
+      final currentState = cubit.state;
+      // Only load if we're in initial state or have an error
+      // Don't reload if topics are already loaded or we're in recording/assessment
       if (currentState is SpeechInitial ||
-          currentState is SpeechTopicsLoading ||
-          currentState is SpeechTopicsLoaded ||
           currentState is SpeechError) {
-        context.read<SpeechCubit>().loadTopics();
+        cubit.loadTopics();
+      } else if (currentState is! SpeechTopicsLoaded &&
+          currentState is! SpeechRecordingIdle &&
+          currentState is! SpeechRecording &&
+          currentState is! SpeechRecordingStopped &&
+          currentState is! SpeechAssessmentProcessing &&
+          currentState is! SpeechAssessmentCompleted) {
+        // If in loading state but stuck, try to reload
+        if (currentState is SpeechTopicsLoading) {
+          // Wait a bit and check again, or just reload
+          cubit.loadTopics();
+        }
       }
     });
   }
@@ -146,9 +157,11 @@ class _SpeakingTopicsScreenState extends State<SpeakingTopicsScreen> {
                         return TopicCard(
                           key: ValueKey(topic.id),
                           topic: topic,
-                          onTap: () {
-                            context.read<SpeechCubit>().selectTopic(topic);
-                            context.push(Routes.recording);
+                          onTap: () async {
+                            await context.read<SpeechCubit>().selectTopic(topic);
+                            if (context.mounted) {
+                              context.push(Routes.recording);
+                            }
                           },
                         );
                       },

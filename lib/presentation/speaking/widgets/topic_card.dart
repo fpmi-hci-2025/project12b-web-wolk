@@ -13,7 +13,7 @@ class TopicCard extends StatelessWidget {
   });
 
   Color _getDifficultyColor(BuildContext context) {
-    switch (topic.difficulty.toLowerCase()) {
+    switch (topic.difficulty?.toLowerCase()) {
       case 'beginner':
         return Colors.green;
       case 'intermediate':
@@ -100,7 +100,7 @@ class TopicCard extends StatelessWidget {
                                 ),
                               ),
                               child: Text(
-                                topic.difficulty,
+                                topic.difficulty ?? '',
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: difficultyColor,
                                   fontWeight: FontWeight.bold,
@@ -117,7 +117,7 @@ class TopicCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              _formatDuration(topic.timeLimit),
+                              _formatDuration(topic.timeLimit ?? 0),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurface
                                     .withOpacity(0.6),

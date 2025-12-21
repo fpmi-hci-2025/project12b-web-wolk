@@ -23,6 +23,7 @@ dependencies:
   # Audio
   just_audio: ^0.9.36
   just_audio_web: ^0.4.9
+  record: ^5.0.4
 
   # Storage
   shared_preferences: ^2.2.2

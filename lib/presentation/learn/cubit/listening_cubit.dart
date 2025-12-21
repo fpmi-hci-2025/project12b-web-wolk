@@ -50,6 +50,13 @@ class ListeningCubit extends Cubit<ListeningState> {
       // Cancel previous subscriptions
       await _cancelSubscriptions();
 
+      // Stop current playback if playing
+      try {
+        await _audioManager.stop();
+      } catch (e) {
+        // Ignore errors during stop
+      }
+
       // Load the audio
       await _audioManager.load(record);
 

@@ -62,13 +62,13 @@ class ArticleCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        article.author,
+                        article.author ?? '',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                       Text(
-                        article.publishedDate,
+                        article.publishedDate ?? '',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 11,
@@ -94,7 +94,7 @@ class ArticleCard extends StatelessWidget {
 
             // Excerpt
             Text(
-              article.excerpt,
+              article.excerpt ?? '',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
