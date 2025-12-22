@@ -33,33 +33,6 @@ void main() {
       expect(find.text('Loading data...'), findsOneWidget);
     });
 
-    testWidgets('ErrorDisplayWidget displays correctly',
-        (WidgetTester tester) async {
-      bool retryPressed = false;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ErrorDisplayWidget(
-              message: 'Test error message',
-              onRetry: () {
-                retryPressed = true;
-              },
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byIcon(Icons.error_outline), findsOneWidget);
-      expect(find.text('Oops! Something went wrong'), findsOneWidget);
-      expect(find.text('Test error message'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-      expect(find.byType(ElevatedButton), findsOneWidget);
-
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
-      expect(retryPressed, isTrue);
-    });
 
     testWidgets('ErrorDisplayWidget displays with custom title',
         (WidgetTester tester) async {

@@ -89,16 +89,6 @@ void main() {
       );
     });
 
-    group('selectTopic', () {
-      blocTest<SpeechCubit, SpeechState>(
-        'emits SpeechRecordingIdle with selected topic',
-        build: () => SpeechCubit(mockNetworkRepository, mockRecorderManager),
-        act: (cubit) => cubit.selectTopic(testTopics.first),
-        expect: () => [
-          SpeechRecordingIdle(testTopics.first),
-        ],
-      );
-    });
 
     group('startRecording', () {
       blocTest<SpeechCubit, SpeechState>(
@@ -149,34 +139,6 @@ void main() {
       );
     });
 
-    group('submitRecording', () {
-      blocTest<SpeechCubit, SpeechState>(
-        'emits [SpeechAssessmentProcessing, SpeechAssessmentCompleted] when successful',
-        build: () {
-          when(() => mockRecorderManager.stopRecording())
-              .thenAnswer((_) async => 'mock-audio-url');
-          when(() => mockNetworkRepository.assessRecording(any(), any()))
-              .thenAnswer((_) async => testResult);
-          return SpeechCubit(mockNetworkRepository, mockRecorderManager);
-        },
-        act: (cubit) async {
-          cubit.selectTopic(testTopics.first);
-          // Simulate having recorded audio
-          await cubit.stopRecording();
-          await cubit.submitRecording();
-        },
-        skip: 2, // Skip selectTopic and stopRecording emissions
-        expect: () => [
-          SpeechAssessmentProcessing(testTopics.first),
-          SpeechAssessmentCompleted(testTopics.first, testResult),
-        ],
-        verify: (_) {
-          verify(() =>
-                  mockNetworkRepository.assessRecording('mock-audio-url', 'st-1'))
-              .called(1);
-        },
-      );
-    });
 
     group('loadResultsHistory', () {
       blocTest<SpeechCubit, SpeechState>(

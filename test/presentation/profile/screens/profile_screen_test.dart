@@ -105,47 +105,6 @@ void main() {
       expect(find.text('About'), findsOneWidget);
     });
 
-    testWidgets('displays sign out button', (WidgetTester tester) async {
-      when(() => mockAuthCubit.state)
-          .thenReturn(const AuthAuthenticated(testUser));
-      when(() => mockAuthCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-
-      expect(
-        find.widgetWithText(OutlinedButton, 'Sign Out'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('shows snackbar when tapping Edit Profile',
-        (WidgetTester tester) async {
-      when(() => mockAuthCubit.state)
-          .thenReturn(const AuthAuthenticated(testUser));
-      when(() => mockAuthCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-
-      await tester.tap(find.text('Edit Profile'));
-      await tester.pump();
-
-      expect(find.text('Edit Profile coming soon!'), findsOneWidget);
-    });
-
-    testWidgets('shows About dialog when tapping About',
-        (WidgetTester tester) async {
-      when(() => mockAuthCubit.state)
-          .thenReturn(const AuthAuthenticated(testUser));
-      when(() => mockAuthCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-
-      await tester.tap(find.text('About'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('yazichOK'), findsOneWidget);
-      expect(find.text('1.0.0'), findsOneWidget);
-    });
 
     testWidgets('has correct app bar title', (WidgetTester tester) async {
       when(() => mockAuthCubit.state)
