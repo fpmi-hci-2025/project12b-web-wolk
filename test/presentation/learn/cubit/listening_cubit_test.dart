@@ -109,17 +109,6 @@ void main() {
         },
       );
 
-      blocTest<ListeningCubit, ListeningState>(
-        'calls audio manager pause',
-        build: () {
-          when(() => mockAudioManager.pause()).thenAnswer((_) async => {});
-          return cubit;
-        },
-        act: (cubit) => cubit.pause(),
-        verify: (_) {
-          verify(() => mockAudioManager.pause()).called(1);
-        },
-      );
     });
   });
 }

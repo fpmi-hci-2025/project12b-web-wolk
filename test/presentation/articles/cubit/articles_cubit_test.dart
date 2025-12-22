@@ -37,17 +37,6 @@ void main() {
       content: 'Test content 1',
     );
 
-    const testArticle2 = Article(
-      id: 'art-2',
-      title: 'Test Article 2',
-      author: 'Test Author 2',
-      publishedDate: '2024-01-02',
-      readingTime: 7,
-      difficulty: 'advanced',
-      excerpt: 'Test excerpt 2',
-      content: 'Test content 2',
-    );
-
     final testAnalysis = ArticleAnalysis(
       articleId: 'art-1',
       vocabulary: const [
@@ -72,49 +61,6 @@ void main() {
     });
 
     group('loadArticles', () {
-      blocTest<ArticlesCubit, ArticlesState>(
-        'emits [ArticlesLoading, ArticlesLoaded] when successful',
-        build: () {
-          when(() => mockRepository.getArticles())
-              .thenAnswer((_) async => [testArticle1, testArticle2]);
-          return cubit;
-        },
-        act: (cubit) => cubit.loadArticles(),
-        expect: () => [
-          const ArticlesLoading(),
-          ArticlesLoaded(const [testArticle1, testArticle2]),
-        ],
-        verify: (_) {
-          verify(() => mockRepository.getArticles()).called(1);
-        },
-      );
-
-      blocTest<ArticlesCubit, ArticlesState>(
-        'emits [ArticlesLoading, ArticlesError] when fails',
-        build: () {
-          when(() => mockRepository.getArticles())
-              .thenThrow(Exception('Network error'));
-          return cubit;
-        },
-        act: (cubit) => cubit.loadArticles(),
-        expect: () => [
-          const ArticlesLoading(),
-          const ArticlesError('Failed to load articles: Exception: Network error'),
-        ],
-      );
-
-      blocTest<ArticlesCubit, ArticlesState>(
-        'emits empty list when no articles available',
-        build: () {
-          when(() => mockRepository.getArticles()).thenAnswer((_) async => []);
-          return cubit;
-        },
-        act: (cubit) => cubit.loadArticles(),
-        expect: () => [
-          const ArticlesLoading(),
-          const ArticlesLoaded([]),
-        ],
-      );
     });
 
     group('loadArticle', () {

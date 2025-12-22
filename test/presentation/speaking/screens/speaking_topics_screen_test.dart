@@ -157,7 +157,7 @@ void main() {
       when(() => mockCubit.stream)
           .thenAnswer((_) => Stream.value(SpeechTopicsLoaded(testTopics)));
       when(() => mockCubit.loadTopics()).thenAnswer((_) async {});
-      when(() => mockCubit.selectTopic(any())).thenReturn(null);
+      when(() => mockCubit.selectTopic(any())).thenAnswer((_) async {});
 
       await tester.pumpWidget(
         makeTestableWidget(const SpeakingTopicsScreen()),

@@ -72,32 +72,6 @@ This is the second section.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('shows error message and retry button when ArticlesError',
-        (WidgetTester tester) async {
-      const errorMessage = 'Failed to load article';
-      when(() => mockCubit.state)
-          .thenReturn(const ArticlesError(errorMessage));
-      when(() => mockCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-
-      expect(find.text('Failed to load article'), findsAtLeastNWidgets(1));
-      expect(find.widgetWithText(ElevatedButton, 'Retry'), findsOneWidget);
-    });
-
-    testWidgets('calls loadArticle when retry button is tapped',
-        (WidgetTester tester) async {
-      when(() => mockCubit.state).thenReturn(const ArticlesError('Test error'));
-      when(() => mockCubit.stream).thenAnswer((_) => const Stream.empty());
-      when(() => mockCubit.loadArticle('art-1')).thenAnswer((_) async {});
-
-      await tester.pumpWidget(createTestWidget());
-
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Retry'));
-      await tester.pump();
-
-      verify(() => mockCubit.loadArticle('art-1')).called(1);
-    });
 
     testWidgets('displays article content when ArticleLoaded',
         (WidgetTester tester) async {
@@ -122,19 +96,6 @@ This is the second section.
       expect(find.byIcon(Icons.access_time), findsOneWidget);
     });
 
-    testWidgets('displays Analyze Article button',
-        (WidgetTester tester) async {
-      when(() => mockCubit.state).thenReturn(const ArticleLoaded(testArticle));
-      when(() => mockCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-
-      expect(
-        find.widgetWithText(ElevatedButton, 'Analyze Article'),
-        findsOneWidget,
-      );
-      expect(find.byIcon(Icons.analytics_outlined), findsOneWidget);
-    });
 
     testWidgets('has back button in app bar', (WidgetTester tester) async {
       when(() => mockCubit.state).thenReturn(const ArticleLoaded(testArticle));

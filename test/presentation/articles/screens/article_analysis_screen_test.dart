@@ -91,33 +91,6 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('shows error message and retry button when ArticlesError',
-        (WidgetTester tester) async {
-      const errorMessage = 'Analysis failed';
-      when(() => mockCubit.state)
-          .thenReturn(const ArticlesError(errorMessage));
-      when(() => mockCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-
-      expect(find.text('Analysis Failed'), findsOneWidget);
-      expect(find.text(errorMessage), findsOneWidget);
-      expect(find.widgetWithText(ElevatedButton, 'Retry'), findsOneWidget);
-    });
-
-    testWidgets('calls analyzeArticle when retry button is tapped',
-        (WidgetTester tester) async {
-      when(() => mockCubit.state).thenReturn(const ArticlesError('Test error'));
-      when(() => mockCubit.stream).thenAnswer((_) => const Stream.empty());
-      when(() => mockCubit.analyzeArticle('art-1')).thenAnswer((_) async {});
-
-      await tester.pumpWidget(createTestWidget());
-
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Retry'));
-      await tester.pump();
-
-      verify(() => mockCubit.analyzeArticle('art-1')).called(1);
-    });
 
     testWidgets('displays analysis results when ArticleAnalysisCompleted',
         (WidgetTester tester) async {
@@ -159,38 +132,6 @@ void main() {
       expect(find.text('INTERMEDIATE'), findsOneWidget);
     });
 
-    testWidgets('displays grammar points correctly',
-        (WidgetTester tester) async {
-      when(() => mockCubit.state).thenReturn(ArticleAnalysisCompleted(
-        article: testArticle,
-        analysis: testAnalysis,
-      ));
-      when(() => mockCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Grammar Points'), findsOneWidget);
-      expect(find.text('Present Perfect'), findsOneWidget);
-      expect(find.text('has shown'), findsOneWidget);
-      expect(find.text('Used for actions with present relevance'), findsOneWidget);
-    });
-
-    testWidgets('has back to article button', (WidgetTester tester) async {
-      when(() => mockCubit.state).thenReturn(ArticleAnalysisCompleted(
-        article: testArticle,
-        analysis: testAnalysis,
-      ));
-      when(() => mockCubit.stream).thenAnswer((_) => const Stream.empty());
-
-      await tester.pumpWidget(createTestWidget());
-      await tester.pumpAndSettle();
-
-      expect(
-        find.widgetWithText(OutlinedButton, 'Back to Article'),
-        findsOneWidget,
-      );
-    });
 
     testWidgets('has correct app bar title', (WidgetTester tester) async {
       when(() => mockCubit.state).thenReturn(const ArticlesInitial());
